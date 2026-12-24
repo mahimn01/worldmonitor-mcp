@@ -155,7 +155,7 @@ const getSanctionsSearch: DirectHandler = async (params) => {
       query: name,
       total_matches: matches.length,
       results: matches,
-      note: 'Searched the official OFAC Specially Designated Nationals list',
+      note: 'Searched only the main names on the US Treasury SDN list. Aliases and other lists, such as the Entity List, are not covered, so no match does not mean no restrictions.',
       list_date: 'Current as of latest Treasury publication',
     };
   } catch {

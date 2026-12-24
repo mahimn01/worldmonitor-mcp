@@ -3,7 +3,7 @@ import { ServiceDef } from '../types.js';
 export const government: ServiceDef = {
   name: 'government',
   description:
-    'Government data — Federal Register regulations, federal contract spending from USAspending.gov, and OFAC/trade.gov sanctions searches',
+    'Government data — Federal Register regulations, federal contract spending from USAspending.gov, and a search of the US Treasury sanctions list',
   basePath: '/api/government/v1',
   tools: [
     {
@@ -61,7 +61,7 @@ export const government: ServiceDef = {
     {
       name: 'get_sanctions_search',
       description:
-        'Search the consolidated screening list (OFAC SDN, Entity List, etc.) for sanctioned individuals, entities, and vessels.',
+        'Search for a name on the US Treasury SDN sanctions list. It covers the main names only, not aliases or other lists such as the Entity List, so no match does not mean no restrictions. With OPENSANCTIONS_API_KEY set, it searches OpenSanctions instead.',
       params: {
         name: {
           type: 'string',
@@ -70,7 +70,7 @@ export const government: ServiceDef = {
         },
         type: {
           type: 'string',
-          description: 'Entity type filter: "individual", "entity", "vessel"',
+          description: 'Entity type filter: "individual", "entity", "vessel" (used only with OPENSANCTIONS_API_KEY)',
         },
       },
       endpoint: '/get-sanctions-search',
