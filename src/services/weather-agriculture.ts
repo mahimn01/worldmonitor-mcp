@@ -49,7 +49,7 @@ export const weatherAgriculture: ServiceDef = {
     {
       name: 'get_drought_monitor',
       description:
-        'Get current US drought conditions from the US Drought Monitor — drought severity levels (D0-D4) by state or nationally.',
+        'Get links to the current US drought maps (US Drought Monitor and NOAA outlook). With USDA_API_KEY set, returns weekly USDA corn condition ratings instead. It does not return drought levels itself.',
       params: {
         state: {
           type: 'string',

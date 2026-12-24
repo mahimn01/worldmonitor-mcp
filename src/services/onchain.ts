@@ -9,7 +9,7 @@ export const onchain: ServiceDef = {
     {
       name: 'get_defi_overview',
       description:
-        'Get DeFi overview — top protocols by TVL, total DeFi TVL, and category breakdown (DEXes, Lending, Bridges, CDP, Yield, etc.).',
+        'Get the largest DeFi protocols by TVL (the money deposited in them), each with its category, chains, and 1-day and 7-day change.',
       params: {
         limit: {
           type: 'number',

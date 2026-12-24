@@ -1,5 +1,5 @@
 /**
- * US Treasury direct handlers — yield curve rates, auction results, national debt.
+ * US Treasury direct handlers — average rates on its debt, auction results, national debt.
  */
 
 import { DirectHandler } from '../types.js';

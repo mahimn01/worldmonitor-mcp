@@ -3,7 +3,7 @@ import { ServiceDef } from '../types.js';
 export const sentiment: ServiceDef = {
   name: 'sentiment',
   description:
-    'Market sentiment and flow data — Reddit social sentiment, Fear & Greed Index with history, and CBOE options flow with put/call ratios',
+    'Market sentiment and flow data — Reddit social sentiment, crypto Fear & Greed Index with history, and CBOE options flow with put/call ratios',
   basePath: '/api/sentiment/v1',
   tools: [
     {
@@ -23,7 +23,7 @@ export const sentiment: ServiceDef = {
     {
       name: 'get_fear_greed_detail',
       description:
-        'Get the Fear & Greed Index with up to 30 days of history — current value, 7d/30d averages, trend direction, and daily values.',
+        'Get the crypto Fear & Greed Index from alternative.me (not the stock market one) with up to 30 days of history — current value, 7d/30d averages, trend direction, and daily values.',
       params: {
         days: {
           type: 'number',

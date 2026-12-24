@@ -629,7 +629,9 @@ const FEEDS: Record<string, FeedSpec> = {
     tool: 'get_insider_transactions',
     list: (d) => d?.transactions ?? [],
     entityKey: (r) => String(r?.accessionNumber ?? `${r?.filingDate}|${r?.description}`),
-    hashOf: (r) => compactJson(r),
+    // Links pointed at data.sec.gov until they were corrected. Hashing them in that form
+    // keeps filings saved before then from all showing up as changed.
+    hashOf: (r) => compactJson(r).replace('https://www.sec.gov/', 'https://data.sec.gov/'),
     passthrough: (p) => ({ cik: p.cik, limit: 50 }),
   },
   options: {

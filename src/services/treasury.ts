@@ -3,17 +3,17 @@ import { ServiceDef } from '../types.js';
 export const treasury: ServiceDef = {
   name: 'treasury',
   description:
-    'US Treasury data — yield curve rates, auction results, and national debt tracking from fiscal data APIs',
+    'US Treasury data — average interest rates on its debt, auction results, and national debt tracking from fiscal data APIs',
   basePath: '/api/treasury/v1',
   tools: [
     {
       name: 'get_treasury_rates',
       description:
-        'Get daily Treasury yield curve interest rates — average rates across maturities (1mo through 30yr).',
+        'Get the average interest rate the US government pays on each type of its outstanding debt (bills, notes, bonds, TIPS and others), by month. This is not the daily yield curve.',
       params: {
         days: {
           type: 'number',
-          description: 'Number of recent days to return (default 30)',
+          description: 'Number of rows to return, newest first (default 30). Each month has one row per type of debt.',
         },
       },
       endpoint: '/get-treasury-rates',

@@ -14,6 +14,11 @@ function padCik(cik: string): string {
   return cik.replace(/^0*/, '').padStart(10, '0');
 }
 
+// Filing documents live on the www host; data.sec.gov answers 404 for them.
+function documentUrl(cik: string, accession: string, document: string): string {
+  return `https://www.sec.gov/Archives/edgar/data/${parseInt(cik, 10)}/${accession.replace(/-/g, '')}/${document}`;
+}
+
 interface SecSubmissions {
   cik: string;
   entityType: string;
@@ -68,7 +73,7 @@ const getInsiderTransactions: DirectHandler = async (params) => {
       reportDate: recent.reportDate[i],
       description: recent.primaryDocDescription[i],
       accessionNumber: recent.accessionNumber[i],
-      documentUrl: `${SEC_DATA}/Archives/edgar/data/${parseInt(cik, 10)}/${recent.accessionNumber[i].replace(/-/g, '')}/${recent.primaryDocument[i]}`,
+      documentUrl: documentUrl(cik, recent.accessionNumber[i], recent.primaryDocument[i]),
     })),
   };
 };
@@ -98,7 +103,7 @@ const getInstitutionalHoldings: DirectHandler = async (params) => {
       filingDate: recent.filingDate[i],
       reportDate: recent.reportDate[i],
       accessionNumber: recent.accessionNumber[i],
-      documentUrl: `${SEC_DATA}/Archives/edgar/data/${parseInt(cik, 10)}/${recent.accessionNumber[i].replace(/-/g, '')}/${recent.primaryDocument[i]}`,
+      documentUrl: documentUrl(cik, recent.accessionNumber[i], recent.primaryDocument[i]),
     })),
   };
 };
@@ -129,7 +134,7 @@ const getCompanyFilings: DirectHandler = async (params) => {
       reportDate: recent.reportDate[i],
       description: recent.primaryDocDescription[i],
       accessionNumber: recent.accessionNumber[i],
-      documentUrl: `${SEC_DATA}/Archives/edgar/data/${parseInt(cik, 10)}/${recent.accessionNumber[i].replace(/-/g, '')}/${recent.primaryDocument[i]}`,
+      documentUrl: documentUrl(cik, recent.accessionNumber[i], recent.primaryDocument[i]),
     })),
   };
 };

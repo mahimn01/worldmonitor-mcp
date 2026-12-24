@@ -40,7 +40,7 @@ export const secEdgar: ServiceDef = {
     {
       name: 'get_insider_transactions',
       description:
-        'Get insider trading transactions (Form 4 filings) for a company by CIK number. Shows buys, sells, and option exercises by officers and directors.',
+        'List a company\'s recent Form 4 filings (insider trades) by CIK number, with dates and document links. For what was bought or sold, use get_insider_activity.',
       params: {
         cik: {
           type: 'string',
@@ -85,7 +85,7 @@ export const secEdgar: ServiceDef = {
     {
       name: 'get_institutional_holdings',
       description:
-        'Get institutional holdings from 13F filings. Shows which funds hold the stock and when filings were made.',
+        'List an institution\'s recent 13F filings (its quarterly holdings reports), with dates and document links. Each link opens the cover page with the totals. The list of holdings is another file in the same folder.',
       params: {
         cik: {
           type: 'string',

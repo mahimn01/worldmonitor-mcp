@@ -8,6 +8,7 @@
  * feed shapes accepted by the USABLE predicates in trading.ts.
  */
 
+import { createHash } from 'node:crypto';
 import { describe, it, expect } from 'vitest';
 import { tradingHandlers } from '../../handlers/trading.js';
 import { usdIntensity, INSIDER_SELL_DISCOUNT, Factor } from '../../handlers/_scoring.js';
@@ -337,5 +338,41 @@ describe('get_energy_risk', () => {
     const cov = coverageOf(res, 'get_vessel_snapshot');
     expect(cov.ok).toBe(false);
     expect(cov.error).toContain('no usable data');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// get_changes_since — filings saved before their links were corrected
+// ---------------------------------------------------------------------------
+
+describe('get_changes_since insider feed', () => {
+  const filing = {
+    filingDate: '2026-06-18',
+    reportDate: '2026-06-17',
+    description: 'FORM 4',
+    accessionNumber: '0000000123-26-000001',
+    documentUrl: 'https://www.sec.gov/Archives/edgar/data/123/000000012326000001/doc.xml',
+  };
+  const oldLink = { ...filing, documentUrl: filing.documentUrl.replace('www.', 'data.') };
+
+  /** Changes reported now for a filing that was saved earlier as `saved`. */
+  async function changesAfter(saved: typeof filing): Promise<number> {
+    const { ctx } = makeCtx({ get_insider_transactions: { transactions: [filing] } });
+    const json = JSON.stringify(saved);
+    const hash = createHash('sha256').update(json).digest('hex');
+    ctx.store.snapshotPut('insider:0000000123', filing.accessionNumber, hash, json, 1);
+    const res = (await tradingHandlers.get_changes_since(
+      { feed: 'insider', cik: '123', since: '1h' },
+      ctx,
+    )) as Any;
+    return res.changed_count;
+  }
+
+  it('a corrected link does not count as a change', async () => {
+    expect(await changesAfter(oldLink)).toBe(0);
+  });
+
+  it('a corrected filing still does', async () => {
+    expect(await changesAfter({ ...oldLink, reportDate: '2026-06-16' })).toBe(1);
   });
 });
