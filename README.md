@@ -1,27 +1,50 @@
 # worldmonitor-mcp
 
-MCP server and CLI that wraps [koala73/worldmonitor](https://github.com/koala73/worldmonitor), an open-source global intelligence dashboard. This exposes 112 tools across 33 services to Claude Code, Cursor, Windsurf, and any other MCP client so you can ask models for live market, geopolitical, military, cyber, climate, and supply chain data.
+worldmonitor-mcp gives Claude, Cursor and other AI apps live public data: what company insiders are buying and selling, the US national debt, who is long or short in futures, federal contracts, weather forecasts. You can also use it from the command line.
 
-Most services proxy the public [worldmonitor.app](https://worldmonitor.app) API. A handful bypass it and hit underlying data providers directly (SEC EDGAR, FRED, Finnhub, USDA, NOAA, CFTC, and others), and one service fuses the rest into scored trading briefs. Those are the extensions. The dashboard itself isn't mine, [koala73](https://github.com/koala73) built that. This repo is just the MCP wrapper plus the additions.
+It is an MCP server. MCP (the Model Context Protocol) is how AI apps plug in outside tools.
+
+Say you want to know whether Nvidia's insiders have been buying or selling:
+
+```
+$ node dist/cli.js sec-edgar get-insider-activity --symbol NVDA
+{
+  "symbol": "NVDA",
+  "company": "NVIDIA CORP",
+  "window_days": 90,
+  "filings_parsed": 15,
+  "open_market": {
+    "buy_count": 0,
+    "sell_count": 19,
+    "net_buy_shares": -68353,
+    "net_buy_usd": -9496008,
+    "distinct_buyers": 0,
+    "distinct_sellers": 3
+  },
+  ...
+}
+```
+
+Insiders have to tell the SEC when they trade their own company's stock, on a form called Form 4. This read the 15 latest ones and added up the open-market trades. It ran on 24 December 2026, without any key.
 
 ## Install
 
-Not published to npm yet — install from source:
+You need Node 18 or newer.
 
-```bash
-git clone https://github.com/mahimn01/worldmonitor-mcp.git
+```
+git clone https://github.com/mahimn01/worldmonitor-mcp
 cd worldmonitor-mcp
 npm install
 npm run build
 ```
 
-To use from Claude Code:
+Then add it to Claude Code, from the same folder:
 
-```bash
-claude mcp add worldmonitor -- node /absolute/path/to/worldmonitor-mcp/dist/mcp.js
+```
+claude mcp add worldmonitor -- node "$PWD/dist/mcp.js"
 ```
 
-Or in any MCP client config:
+Other apps take the same thing as JSON, with the full path to the file:
 
 ```json
 {
@@ -34,85 +57,94 @@ Or in any MCP client config:
 }
 ```
 
-The CLI works as a standalone tool (`npm link` to get `worldmonitor` on your PATH, or use `node dist/cli.js` / `npx tsx src/cli.ts`). Commands are grouped by service:
+Now you can ask things like:
 
-```bash
-worldmonitor seismology list-earthquakes --min_magnitude 6
-worldmonitor market list-market-quotes --symbols AAPL,NVDA
-worldmonitor economic get-fred-series --series_id GDP
-worldmonitor trading get-ticker-intel --symbol NVDA
-worldmonitor --list-tools
-```
+- Have insiders at Nvidia been buying or selling?
+- How much has the US national debt grown in the last 30 days?
+- Are speculators long or short gold futures?
+- What has the Federal Register published about tariffs this week?
 
-## What's in it
+## What works without a key
 
-33 services grouped by what they cover.
+There are 112 tools, and 35 of them read public sources themselves. Of those 35, these need no key:
 
-| Category | Services |
+| Source | What you can ask for |
 |---|---|
-| Markets and financial | market, economic, treasury, cftc, congress, onchain, sentiment, trading |
-| Geopolitics and intel | intelligence, conflict, military, unrest, displacement |
-| News and research | news, research, article |
-| Environmental | climate, weather-agriculture, wildfire, seismology |
-| Supply chain and trade | supply-chain, maritime, trade |
-| Infrastructure and cyber | infrastructure, cyber, aviation |
-| Government and regulation | government, sec-edgar, economic-calendar |
-| Humanitarian | giving, positive-events |
-| Predictions | prediction |
-| Legacy bulk and cache | legacy |
+| SEC EDGAR | insider buying and selling, a company's filings and reported financials, fund managers' quarterly filings, a search through the text of all filings |
+| US Treasury | the national debt to the cent, the average interest rate on each kind of government debt, auction results |
+| CFTC | who is long and short in each futures market, week by week |
+| USAspending, Federal Register, OFAC | federal contracts, new rules and notices, names on the Treasury's sanctions list |
+| DefiLlama | the money held in each crypto protocol and blockchain, stablecoin supply |
+| NOAA | the seven-day forecast for a place in the US, links to the drought maps |
+| alternative.me | the crypto fear and greed index |
 
-21 of the 33 services proxy the upstream WorldMonitor API. 11 services hit underlying providers directly (SEC EDGAR, FRED, Finnhub, CapitolTrades, DefiLlama, USDA, NOAA, CFTC, CBOE, Treasury Fiscal Data, Fear & Greed, Federal Register, Reddit, Gov Contracts, OpenSanctions) or fuse other tools. The legacy service mixes Vercel serverless and a Railway relay for rate-limited upstream APIs.
+Four more need a free key: the economic calendar (FRED), earnings and IPO dates (Finnhub), and crop reports (USDA).
 
-## Trading intelligence
+Four don't work at the moment, because the sites behind them turn away automated requests: the two for stock trades by members of Congress (Capitol Trades), options flow (CBOE) and Reddit sentiment. All of this was last checked on 24 December 2026.
 
-The `trading` service fuses the other feeds into scored, ranked briefs instead of making the model stitch raw payloads together.
+Two more read news articles. `extract_article` takes a link, and `search_and_extract` searches GDELT's news index first.
+
+## What needs a World Monitor key
+
+The other 77 tools pass your question on to [World Monitor](https://github.com/koala73/worldmonitor), koala73's open-source dashboard of world events: conflicts, military flights, ships, internet outages, earthquakes. Its API needs a key for nearly all of them, and keys come with [its paid API plans](https://www.worldmonitor.app/docs/pricing). Without one, those tools tell you that a key is missing. `get_gps_jamming` and `get_oref_alerts` (Israel's rocket alerts) work without it.
+
+World Monitor now has [its own MCP server](https://www.worldmonitor.app/docs/mcp-quickstart) too. If the dashboard's data is what you're after, start there.
+
+## Scores and changes
+
+Four tools combine the others:
 
 | Tool | What it does |
 |---|---|
-| `get_ticker_intel` | One ticker, one brief: quote, options flow, social buzz, earnings proximity, congressional trades, and parsed insider activity fused into a 0-100 conviction score |
-| `scan_convergence` | Ranks tickers by how many independent directional signals agree (price, options put/call, insider net, congress net) |
-| `get_energy_risk` | Energy supply-risk gauge from prices, chokepoint warnings, military posture, news tone, AIS, and conflict events |
-| `get_changes_since` | What changed in a feed (congress / insider / options) since a timestamp, diffed against a local snapshot store |
+| `get_ticker_intel` | One brief on one stock: price, options, insiders, Congress, earnings and social posts, with a score from 0 to 100 |
+| `scan_convergence` | Ranks stocks by how many independent signals point the same way |
+| `get_energy_risk` | A score for the risk to energy supply, from prices, shipping warnings, military posture, news and conflicts |
+| `get_changes_since` | What is new in a feed (insiders, Congress, options) since a date, compared with what it saved last time |
 
-There's also `get_insider_activity` under sec-edgar: it parses Form 4 XML for actual open-market buys vs sells with share counts and dollar values, which the plain filing list can't tell you.
+`get_ticker_intel` and `get_energy_risk` show the factors behind the score, which sources answered, and a confidence number. When too few answered, they say `insufficient_data` instead of giving a score. Expect that without any keys, because `get_energy_risk` gets everything from World Monitor and `get_ticker_intel` is left with little more than insider trades.
 
-Every conviction and energy-risk score ships with its factor breakdown, per-feed coverage, and a confidence number; scores are withheld when coverage is too low. Convergence scan results carry per-signal votes and a conflict flag instead. Feeds that fail degrade to coverage flags, never fabricated factors. All of it is read-only and informational, not investment advice.
+`scan_convergence` gives each stock a score and shows how each signal voted. Its list is empty when no stock reaches the minimum score, and also when the signals are missing. None of this is investment advice.
 
-The server also registers MCP resources (`watchlist://default`, `brief://today`) and prompts (`morning_brief`, `pre_earnings_check`, `ticker_deep_dive`).
+There are also two resources (`watchlist://default` and `brief://today`) and three prompts (`morning_brief`, `pre_earnings_check` and `ticker_deep_dive`).
 
-## Env vars
+## Command line
 
-None of these are required. Defaults work out of the box, and empty values are treated as unset, so `cp .env.example .env` is safe.
+Tools are grouped by service. `--help` works at every level, and `--list-tools` prints them all.
 
-| Variable | Purpose | Default |
+```
+node dist/cli.js treasury get-debt-to-penny
+node dist/cli.js cftc get-cot-positions --contract_code 088691
+node dist/cli.js government search-federal-register --q tariffs
+node dist/cli.js --list-tools
+```
+
+## Settings
+
+None are required. Put them in a `.env` file (`cp .env.example .env`) or in your environment.
+
+| Variable | What it is for | Default |
 |---|---|---|
-| `WORLDMONITOR_BASE_URL` | Upstream worldmonitor.app URL | `https://worldmonitor.app` |
-| `WORLDMONITOR_API_KEY` | Upstream API key if you have one | none |
-| `WORLDMONITOR_TIMEOUT` | HTTP timeout in ms | `30000` |
-| `WORLDMONITOR_MAX_RESPONSE_SIZE` | MCP response size soft cap in characters | `100000` |
-| `WORLDMONITOR_DATA_DIR` | SQLite cache/state dir (persistence needs Node ≥ 22.5, otherwise in-memory) | `~/.cache/worldmonitor` |
-| `WORLDMONITOR_WATCHLIST` | Comma-separated symbols for the watchlist resource and scan universe | `SPY,QQQ,^VIX` |
-| `WORLDMONITOR_CACHE_TTL` | TTL in seconds for the cached brief resource | `900` |
-| `SEC_USER_AGENT` | Email-shaped User-Agent for SEC EDGAR (SEC rejects URL-style UAs) | built-in |
-| `FINNHUB_API_KEY` | Earnings/IPO calendars; fallback source for the economic calendar (premium), congressional trades, and social sentiment | none (optional) |
-| `FRED_API_KEY` | Economic calendar release schedule | none (optional) |
-| `USDA_API_KEY` | Crop and drought reports | none (optional) |
-| `OPENSANCTIONS_API_KEY` | Sanctions search enhancement | none (optional) |
-
-The direct-API services mostly work without any keys. Keys unlock the rate-limited or fallback endpoints.
+| `WORLDMONITOR_API_KEY` | The World Monitor tools | none |
+| `FRED_API_KEY` | The economic calendar | none |
+| `FINNHUB_API_KEY` | Earnings and IPO dates. A paid Finnhub plan also covers trades by Congress and social sentiment | none |
+| `USDA_API_KEY` | Crop reports | none |
+| `OPENSANCTIONS_API_KEY` | Searches OpenSanctions for sanctioned names, instead of only the Treasury's list | none |
+| `SEC_USER_AGENT` | How requests to the SEC introduce themselves. The SEC wants a contact email in it | built in |
+| `WORLDMONITOR_WATCHLIST` | Your symbols, separated by commas | `SPY,QQQ,^VIX` |
+| `WORLDMONITOR_DATA_DIR` | Where it saves what it has seen (needs Node 22.5 or newer, otherwise it forgets when it stops) | `~/.cache/worldmonitor` |
+| `WORLDMONITOR_CACHE_TTL` | How long the daily brief is kept, in seconds | `900` |
+| `WORLDMONITOR_MAX_RESPONSE_SIZE` | The longest answer it sends to the AI, in characters | `100000` |
+| `WORLDMONITOR_TIMEOUT` | How long it waits for an answer, in milliseconds | `30000` |
+| `WORLDMONITOR_BASE_URL` | Another World Monitor server, for example your own | `https://api.worldmonitor.app` |
 
 ## How it works
 
-The wrapper reads a service registry (`src/services/*`) where each service declares its tools, endpoints, and parameter schemas. At startup the MCP server iterates every service and registers every tool with read-only annotations (all but one — `record_baseline_snapshot` mutates upstream snapshot state and is flagged accordingly), and the composite tools additionally declare structured output schemas. When a tool is called, routing splits two ways. Direct handlers bypass the upstream and call the underlying data provider. Proxy handlers forward to the configured WorldMonitor base URL.
+Each service in `src/services` lists its tools, their parameters and where they go. At startup the server registers all of them. When a tool is called, it either runs a handler in `src/handlers` that reads the source itself, or passes the request on to the World Monitor API. All of them only read, except `record_baseline_snapshot`, which saves a snapshot on World Monitor's side.
 
-Composite tools fan out to other tools through an internal dispatcher with a concurrency cap, per-feed TTL caching, in-flight coalescing, and a shared SEC rate limiter, so a scan doesn't turn into a request storm. Snapshots land in a local SQLite store (in-memory fallback on older Nodes) that powers the change-detection tool across sessions.
+It tries again when a server is busy or the connection fails, shortens long lists so they fit in the AI's context, and stays under the SEC's request limit. Tools that no longer exist on World Monitor's side say so and suggest another one.
 
-On top of that there's retry-with-backoff on 429/500/502/503/504 responses and network errors, response validation that catches broken serverless endpoints returning HTML instead of JSON, known-broken endpoint detection that returns a helpful error instead of a confusing failure, and a response truncation layer that shrinks oversize arrays to fit the MCP context window.
-
-Article extraction has three fallbacks. Direct fetch first, then Google Cache, then Archive.org, with a browser user-agent to bypass soft paywalls.
+`npm test` runs the tests. They need no network and no keys.
 
 ## Credits
 
-The upstream dashboard is [koala73/worldmonitor](https://github.com/koala73/worldmonitor). It's a real-time global intelligence dashboard with 100+ news feeds, a 3D deck.gl WebGL globe, AI briefs with local LLM support, and Tauri desktop builds for macOS, Windows, and Linux. Licensed AGPL-3.0. If you find this MCP useful, that's the project doing the heavy lifting.
-
-This repo is just the MCP wrapper, the direct-API extensions, and the composite trading layer. No data collection or aggregation lives here.
+World Monitor is [koala73's work](https://github.com/koala73/worldmonitor), under AGPL-3.0. The code here is mine, under the MIT license: the MCP server, the tools that read their sources directly, and the scores.

@@ -1,7 +1,7 @@
 {
   "name": "worldmonitor-mcp",
   "version": "1.0.0",
-  "description": "MCP server + CLI for accessing World Monitor intelligence data. Provides 112 tools across 33 services covering military, financial, geopolitical, cyber, infrastructure, environmental, direct-API financial intelligence, and composite trading-intelligence sources.",
+  "description": "MCP server and command line for live public data: SEC insider trades, US Treasury, CFTC futures positions, federal contracts and weather without a key, plus World Monitor's event data with one.",
   "type": "module",
   "bin": {
     "worldmonitor": "./bin/worldmonitor.js"
@@ -27,6 +27,11 @@
   },
   "keywords": [
     "mcp",
+    "model-context-protocol",
+    "sec-edgar",
+    "insider-trading",
+    "us-treasury",
+    "cftc",
     "worldmonitor",
     "geopolitical",
     "intelligence",
