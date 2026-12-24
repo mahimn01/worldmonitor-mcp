@@ -1,0 +1,22 @@
+# Builds the server and runs its tests on three versions of Node. The tests use saved answers, so they need no network or keys.
+# GitHub starts it for every push and every pull request. It changes nothing in the repository.
+name: checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
