@@ -10,8 +10,10 @@ export const KNOWN_BROKEN: Record<string, string> = {
     'This endpoint is currently unavailable (404). ' +
     'For maritime chokepoint intel, try list_navigational_warnings for NGA maritime advisories, ' +
     'or search_and_extract with query "Suez Canal Panama Canal shipping disruptions".',
-  get_gps_jamming:
-    'This endpoint is currently returning invalid data (deployment issue). ' +
-    'For GPS/GNSS interference data, try search_gdelt_documents with query "GPS jamming spoofing" ' +
-    'or list_navigational_warnings for related maritime warnings.',
+  get_ais_snapshot:
+    'This endpoint no longer exists upstream (404). For vessel data, try get_vessel_snapshot.',
+  get_opensky_aircraft:
+    'This endpoint no longer exists upstream (404). For aircraft data, try list_military_flights.',
+  get_eia_petroleum:
+    'This endpoint no longer exists upstream (404). For oil and gas prices, try get_energy_prices.',
 };

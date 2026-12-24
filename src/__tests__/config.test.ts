@@ -18,7 +18,7 @@ describe('loadConfig', () => {
     delete process.env.WORLDMONITOR_TIMEOUT;
 
     const config = loadConfig();
-    expect(config.baseUrl).toBe('https://worldmonitor.app');
+    expect(config.baseUrl).toBe('https://api.worldmonitor.app');
     expect(config.apiKey).toBeUndefined();
     expect(config.timeout).toBe(30000);
   });
@@ -34,6 +34,12 @@ describe('loadConfig', () => {
     expect(config.timeout).toBe(5000);
   });
 
+  it('should ignore the old address that .env.example used to set', () => {
+    process.env.WORLDMONITOR_BASE_URL = 'https://worldmonitor.app';
+
+    expect(loadConfig().baseUrl).toBe('https://api.worldmonitor.app');
+  });
+
   it('should prefer overrides over env vars', () => {
     process.env.WORLDMONITOR_BASE_URL = 'https://env.app';
 
@@ -43,7 +49,7 @@ describe('loadConfig', () => {
 
   it('should handle partial overrides', () => {
     const config = loadConfig({ timeout: 1000 });
-    expect(config.baseUrl).toBe('https://worldmonitor.app');
+    expect(config.baseUrl).toBe('https://api.worldmonitor.app');
     expect(config.timeout).toBe(1000);
   });
 

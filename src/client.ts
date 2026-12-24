@@ -16,6 +16,10 @@ const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
 const MAX_RETRIES = 2;
 const BASE_DELAY_MS = 1000;
 
+const KEY_NEEDED =
+  'The World Monitor API needs a key for this tool. Set WORLDMONITOR_API_KEY, or use a tool that ' +
+  'reads its source directly and needs no World Monitor key (see the README for the list).';
+
 function isRetryable(status: number): boolean {
   return RETRYABLE_STATUSES.has(status);
 }
@@ -50,10 +54,13 @@ export class WorldMonitorClient {
 
     const headers: Record<string, string> = {
       Accept: 'application/json',
+      // The API refuses requests that do not name their program (403 agent_request_blocked).
+      'User-Agent': 'worldmonitor-mcp/1.0',
     };
 
+    // Upstream reads API keys from this header, not from Authorization, which is for OAuth tokens.
     if (this.config.apiKey) {
-      headers['Authorization'] = `Bearer ${this.config.apiKey}`;
+      headers['X-WorldMonitor-Key'] = this.config.apiKey;
     }
 
     let body: string | undefined;
@@ -95,6 +102,8 @@ export class WorldMonitorClient {
           headers,
           body,
           signal: controller.signal,
+          // fetch would send the key along to whatever server a redirect points to.
+          redirect: 'manual',
         });
 
         clearTimeout(timeoutId);
@@ -120,12 +129,17 @@ export class WorldMonitorClient {
             continue;
           }
 
-          return {
-            ok: false,
-            status: response.status,
-            message: text || response.statusText,
-            elapsed,
-          };
+          let message = text || response.statusText;
+          const location = response.headers.get('location');
+          if (location) {
+            const target = new URL(location, url);
+            message =
+              `The API answered with a redirect to ${target.href}, which was not followed. ` +
+              `If you trust that address, set WORLDMONITOR_BASE_URL to ${target.origin}.`;
+          } else if (response.status === 401 && !this.config.apiKey) {
+            message = KEY_NEEDED;
+          }
+          return { ok: false, status: response.status, message, elapsed };
         }
 
         const contentType = response.headers.get('content-type') ?? '';

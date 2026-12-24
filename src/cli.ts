@@ -119,7 +119,7 @@ function buildProgram(): Command {
     // flag → env → default precedence.
     .option(
       '--base-url <url>',
-      'World Monitor API base URL (default: $WORLDMONITOR_BASE_URL or https://worldmonitor.app)',
+      'World Monitor API base URL (default: $WORLDMONITOR_BASE_URL or https://api.worldmonitor.app)',
     )
     .option('--api-key <key>', 'API key for authenticated access')
     .option(

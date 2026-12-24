@@ -82,7 +82,7 @@ describe('WorldMonitorClient', () => {
     );
   });
 
-  it('should include Authorization header when apiKey is set', async () => {
+  it('should send the key in X-WorldMonitor-Key when apiKey is set', async () => {
     mockFetch.mockResolvedValueOnce(jsonResponse({ ok: true }));
 
     const client = new WorldMonitorClient({
@@ -91,13 +91,69 @@ describe('WorldMonitorClient', () => {
     });
     await client.call('/api/test');
 
-    const calledOpts = mockFetch.mock.calls[0][1] as RequestInit;
-    expect((calledOpts.headers as Record<string, string>)['Authorization']).toBe(
-      'Bearer test-key-123',
+    const headers = (mockFetch.mock.calls[0][1] as RequestInit)
+      .headers as Record<string, string>;
+    expect(headers['X-WorldMonitor-Key']).toBe('test-key-123');
+    expect(headers['Authorization']).toBeUndefined();
+  });
+
+  it('should identify itself, because the API refuses requests without a User-Agent', async () => {
+    mockFetch.mockResolvedValueOnce(jsonResponse({ ok: true }));
+
+    await new WorldMonitorClient(config).call('/api/test');
+
+    const headers = (mockFetch.mock.calls[0][1] as RequestInit)
+      .headers as Record<string, string>;
+    expect(headers['User-Agent']).toMatch(/^worldmonitor-mcp\//);
+  });
+
+  it('should say which setting is missing when the API wants a key and none is set', async () => {
+    mockFetch.mockResolvedValueOnce(
+      jsonResponse({ error: 'API key required' }, 401),
+    );
+
+    const result = await new WorldMonitorClient(config).call('/api/test');
+
+    expect(result.status).toBe(401);
+    expect((result as { message: string }).message).toContain(
+      'WORLDMONITOR_API_KEY',
     );
   });
 
-  it('should omit Authorization header when apiKey is not set', async () => {
+  it('should pass on what the API says when it refuses a key', async () => {
+    mockFetch.mockResolvedValueOnce(
+      jsonResponse({ error: 'Invalid API key' }, 401),
+    );
+
+    const result = await new WorldMonitorClient({
+      ...config,
+      apiKey: 'test-key-123',
+    }).call('/api/test');
+
+    expect((result as { message: string }).message).toContain('Invalid API key');
+  });
+
+  it('should not follow a redirect, because the key would go along', async () => {
+    mockFetch.mockResolvedValueOnce(
+      new Response(null, {
+        status: 301,
+        headers: { location: 'https://elsewhere.test/api/test' },
+      }),
+    );
+
+    const result = await new WorldMonitorClient({
+      ...config,
+      apiKey: 'test-key-123',
+    }).call('/api/test');
+
+    expect((mockFetch.mock.calls[0][1] as RequestInit).redirect).toBe('manual');
+    expect(result.ok).toBe(false);
+    expect((result as { message: string }).message).toContain(
+      'https://elsewhere.test/api/test',
+    );
+  });
+
+  it('should omit the key header when apiKey is not set', async () => {
     mockFetch.mockResolvedValueOnce(jsonResponse({ ok: true }));
 
     const client = new WorldMonitorClient(config);
@@ -105,7 +161,7 @@ describe('WorldMonitorClient', () => {
 
     const calledOpts = mockFetch.mock.calls[0][1] as RequestInit;
     expect(
-      (calledOpts.headers as Record<string, string>)['Authorization'],
+      (calledOpts.headers as Record<string, string>)['X-WorldMonitor-Key'],
     ).toBeUndefined();
   });
 

@@ -66,7 +66,8 @@ export function registerResources(
         convergence,
       };
       // Never pin an all-failed brief for the whole TTL — retry next read.
-      const anySucceeded = [macro, sectors, convergence].some(
+      // scan_convergence doesn't count: it answers with an empty list when its feeds fail.
+      const anySucceeded = [macro, sectors].some(
         (r) => !(r as Record<string, unknown>)?.error,
       );
       if (anySucceeded) {

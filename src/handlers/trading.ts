@@ -589,7 +589,7 @@ const getEnergyRisk: DirectHandler = async (params, ctxArg) => {
       DISCLAIMER +
       (anyOk
         ? ''
-        : ' NOTE: all feeds are proxied through the WorldMonitor backend (set WORLDMONITOR_BASE_URL); none were reachable.'),
+        : ' NOTE: every feed here comes through the World Monitor API, which needs WORLDMONITOR_API_KEY; none of them answered.'),
     ...(full
       ? {
           detail: {
