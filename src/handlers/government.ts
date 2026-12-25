@@ -76,7 +76,6 @@ const getGovernmentContracts: DirectHandler = async (params) => {
         order: 'desc',
         subawards: false,
       }),
-      tlsPermissive: true,
     },
   );
 };
@@ -102,7 +101,7 @@ const getSanctionsSearch: DirectHandler = async (params) => {
   try {
     const csv = await fetchText(
       'https://www.treasury.gov/ofac/downloads/sdn.csv',
-      { tlsPermissive: true, timeout: 30_000 },
+      { timeout: 30_000 },
     );
 
     const lines = csv.split('\n');

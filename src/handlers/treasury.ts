@@ -16,7 +16,7 @@ const getTreasuryRates: DirectHandler = async (params) => {
     'fields',
     'record_date,security_desc,avg_interest_rate_amt',
   );
-  return fetchJson(url.toString(), { tlsPermissive: true });
+  return fetchJson(url.toString());
 };
 
 const getTreasuryAuctions: DirectHandler = async (params) => {
@@ -30,7 +30,7 @@ const getTreasuryAuctions: DirectHandler = async (params) => {
       `security_type:eq:${params.security_type}`,
     );
   }
-  return fetchJson(url.toString(), { tlsPermissive: true });
+  return fetchJson(url.toString());
 };
 
 const getDebtToPenny: DirectHandler = async (params) => {
@@ -38,7 +38,7 @@ const getDebtToPenny: DirectHandler = async (params) => {
   const url = new URL(`${FISCAL_API}/v2/accounting/od/debt_to_penny`);
   url.searchParams.set('sort', '-record_date');
   url.searchParams.set('page[size]', String(days));
-  return fetchJson(url.toString(), { tlsPermissive: true });
+  return fetchJson(url.toString());
 };
 
 export const treasuryHandlers: Record<string, DirectHandler> = {

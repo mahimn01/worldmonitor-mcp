@@ -3,9 +3,6 @@
  * Lightweight fetch wrappers with timeout support.
  */
 
-import https from 'node:https';
-import http from 'node:http';
-
 const DEFAULT_TIMEOUT = 15_000;
 
 export interface FetchOptions {
@@ -13,86 +10,10 @@ export interface FetchOptions {
   method?: 'GET' | 'POST';
   body?: string;
   timeout?: number;
-  /** Use a permissive TLS agent (for .gov sites with cert issues) */
-  tlsPermissive?: boolean;
-}
-
-const MAX_REDIRECTS = 5;
-
-/**
- * Low-level HTTPS request using node:https that allows skipping
- * certificate validation (for .gov APIs with self-signed certs).
- * Follows redirects (301, 302, 307, 308) up to MAX_REDIRECTS.
- */
-function httpsRequest(
-  url: string,
-  opts: FetchOptions,
-  redirectCount = 0,
-): Promise<{ status: number; statusText: string; body: string }> {
-  return new Promise((resolve, reject) => {
-    const parsed = new URL(url);
-    const isHttps = parsed.protocol === 'https:';
-    const mod = isHttps ? https : http;
-
-    const reqOpts: https.RequestOptions = {
-      hostname: parsed.hostname,
-      port: parsed.port || (isHttps ? 443 : 80),
-      path: parsed.pathname + parsed.search,
-      method: opts.method ?? 'GET',
-      headers: {
-        Accept: '*/*',
-        'User-Agent': 'worldmonitor-mcp/1.0',
-        ...opts.headers,
-        ...(opts.body ? { 'Content-Length': Buffer.byteLength(opts.body).toString() } : {}),
-      },
-      rejectUnauthorized: false,
-      timeout: opts.timeout ?? DEFAULT_TIMEOUT,
-    };
-
-    const req = mod.request(reqOpts, (res) => {
-      const status = res.statusCode ?? 0;
-
-      // Follow redirects
-      if ([301, 302, 307, 308].includes(status) && res.headers.location) {
-        if (redirectCount >= MAX_REDIRECTS) {
-          reject(new Error(`Too many redirects (${MAX_REDIRECTS})`));
-          return;
-        }
-        const location = res.headers.location.startsWith('http')
-          ? res.headers.location
-          : new URL(res.headers.location, url).toString();
-        // Consume response body before following redirect
-        res.resume();
-        resolve(httpsRequest(location, opts, redirectCount + 1));
-        return;
-      }
-
-      let data = '';
-      res.on('data', (chunk: Buffer | string) => { data += chunk; });
-      res.on('end', () => {
-        resolve({
-          status,
-          statusText: res.statusMessage ?? '',
-          body: data,
-        });
-      });
-    });
-
-    req.on('error', reject);
-    req.on('timeout', () => {
-      req.destroy();
-      reject(new Error('Request timed out'));
-    });
-
-    if (opts.body) req.write(opts.body);
-    req.end();
-  });
 }
 
 /**
  * Internal fetch wrapper that applies common options.
- * Uses native fetch for most requests, falls back to node:https
- * for TLS-permissive requests (government APIs with cert issues).
  *
  * The FULL response body is read INSIDE the timeout window — clearing the
  * timer at header-arrival left slow body drains (e.g. throttled upstreams)
@@ -102,23 +23,7 @@ async function _fetch(
   url: string,
   opts: FetchOptions & { accept?: string },
 ): Promise<{ ok: boolean; status: number; statusText: string; bodyText: string }> {
-  // For tlsPermissive, use node:https directly (already reads the full body
-  // under its own socket timeout).
-  if (opts.tlsPermissive) {
-    const mergedHeaders = {
-      ...(opts.accept ? { Accept: opts.accept } : {}),
-      ...opts.headers,
-    };
-    const result = await httpsRequest(url, { ...opts, headers: mergedHeaders });
-    return {
-      ok: result.status >= 200 && result.status < 300,
-      status: result.status,
-      statusText: result.statusText,
-      bodyText: result.body,
-    };
-  }
-
-  // Standard fetch path — abort covers headers AND body.
+  // Abort covers headers AND body.
   const controller = new AbortController();
   const timeoutId = setTimeout(
     () => controller.abort(),
