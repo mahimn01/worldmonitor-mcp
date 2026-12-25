@@ -5,6 +5,10 @@
 
 const DEFAULT_TIMEOUT = 15_000;
 
+/** For sources that want a way to reach whoever sends the requests. */
+export const UA_WITH_CONTACT =
+  'worldmonitor-mcp/1.0 (+https://github.com/mahimn01/worldmonitor-mcp)';
+
 export interface FetchOptions {
   headers?: Record<string, string>;
   method?: 'GET' | 'POST';

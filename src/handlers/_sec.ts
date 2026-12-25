@@ -1,7 +1,8 @@
 /**
  * Shared SEC access layer — one User-Agent, one global rate limiter.
  *
- * SEC requires an EMAIL-shaped User-Agent (URL-style UAs get 403'd) and
+ * SEC answers 403 to a User-Agent without a contact. It asks for a name and an
+ * email address, and a web page works too (checked 24 December 2026). It
  * throttles above ~10 req/s per IP. Every SEC fetch in this codebase goes
  * through secFetchJson/secFetchText so concurrent fan-out (e.g.
  * scan_convergence × get_insider_activity Form-4 XML pulls) shares ONE
@@ -12,13 +13,11 @@
  * can't produce a blank UA.
  */
 
-import { fetchJson, fetchText, FetchOptions } from './_http.js';
+import { fetchJson, fetchText, FetchOptions, UA_WITH_CONTACT } from './_http.js';
 import { envStr } from '../config.js';
 
-const DEFAULT_SEC_UA = 'worldmonitor-mcp/1.0 (admin@worldmonitor.app)';
-
 export function secUserAgent(): string {
-  return envStr('SEC_USER_AGENT') ?? DEFAULT_SEC_UA;
+  return envStr('SEC_USER_AGENT') ?? UA_WITH_CONTACT;
 }
 
 export function secHeaders(): Record<string, string> {

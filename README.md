@@ -129,7 +129,7 @@ None are required. Put them in a `.env` file (`cp .env.example .env`) or in your
 | `FINNHUB_API_KEY` | Earnings and IPO dates. A paid Finnhub plan also covers trades by Congress and social sentiment | none |
 | `USDA_API_KEY` | Crop reports | none |
 | `OPENSANCTIONS_API_KEY` | Searches OpenSanctions for sanctioned names, instead of only the Treasury's list | none |
-| `SEC_USER_AGENT` | How requests to the SEC introduce themselves. The SEC wants a contact email in it | built in |
+| `SEC_USER_AGENT` | How requests to the SEC introduce themselves. [It asks for](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data) a name and an email address, so put yours in if you use these tools a lot | this page's address |
 | `WORLDMONITOR_WATCHLIST` | Your symbols, separated by commas | `SPY,QQQ,^VIX` |
 | `WORLDMONITOR_DATA_DIR` | Where it saves what it has seen (needs Node 22.5 or newer, otherwise it forgets when it stops) | `~/.cache/worldmonitor` |
 | `WORLDMONITOR_CACHE_TTL` | How long the daily brief is kept, in seconds | `900` |

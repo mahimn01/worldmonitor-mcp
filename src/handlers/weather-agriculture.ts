@@ -4,10 +4,10 @@
  */
 
 import { DirectHandler } from '../types.js';
-import { fetchJson } from './_http.js';
+import { fetchJson, UA_WITH_CONTACT } from './_http.js';
 
 const NOAA_HEADERS = {
-  'User-Agent': 'worldmonitor-mcp/1.0 (worldmonitor@example.com)',
+  'User-Agent': UA_WITH_CONTACT,
   Accept: 'application/geo+json',
 };
 
